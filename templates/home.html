@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wax My Next Door</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
+</head>
+
+<body>
+{% extends "navbar.html" %}
+
+{% block content %}
+<div class="home-container">
+    <section class="hero-section">
+        <div class="hero-content">
+            <h1>Welcome to Wax My Next Door</h1>
+            <p>Professional waxing services right at your convenience</p>
+            <a href="{{ url_for('booking') }}" class="cta-btn">Book Your Appointment</a>
+        </div>
+        <div class="hero-image">
+            <div class="image-placeholder">
+                <img src="{{ url_for('static', filename='images/wax wall.jpeg') }}" alt="Professional Waxing Services" class="hero-img">
+                <p>Professional Waxing</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="services-section">
+        <div class="container">
+            <h2>Our Services</h2>
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <img src="{{ url_for('static', filename='images/eye wax.webp') }}" alt="Eyebrow Waxing" class="service-image">
+                    </div>
+                    <h3>Eyebrow Waxing</h3>
+                    <p>Professional eyebrow shaping and waxing services</p>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">
+                        <img src="{{ url_for('static', filename='images/leg wax.jpg') }}" alt="Leg Waxing" class="service-image">
+                    </div>
+                    <h3>Leg Waxing</h3>
+                    <p>Full leg waxing for smooth, hair-free legs</p>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">
+                        <img src="{{ url_for('static', filename='images/arm waxing.jpg') }}" alt="Arm Waxing" class="service-image">
+                    </div>
+                    <h3>Arm Waxing</h3>
+                    <p>Complete arm waxing services</p>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">
+                        <img src="{{ url_for('static', filename='images/brazilian wax2.webp') }}" alt="Brazilian Waxing" class="service-image">
+                    </div>
+                    <h3>Brazilian Waxing</h3>
+                    <p>Professional Brazilian waxing services</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="hours-section">
+        <div class="container">
+            <h2>Operating Hours</h2>
+            <div class="hours-card">
+                <div class="hours-item">
+                    <span class="day">Monday - Friday</span>
+                    <span class="time">09:00 - 17:00</span>
+                </div>
+                <div class="hours-item closed">
+                    <span class="day">Saturday - Sunday</span>
+                    <span class="time">Closed</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="container">
+            <h2>Ready to Book?</h2>
+            <p>Experience professional waxing services in Johannesburg, Gauteng</p>
+            <a href="{{ url_for('booking') }}" class="cta-btn">Book Now</a>
+        </div>
+    </section>
+</div>
+{% endblock %}
+</body>
+</html>

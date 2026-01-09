@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - Wax My Next Door</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='view_bookings.css') }}">
+</head>
+<body>
+    {% extends "navbar.html" %}
+
+    {% block content %}
+    <div class="bookings-container">
+        <div class="bookings-header">
+            <div class="header-content">
+                <h1><i class="fas fa-calendar-check"></i> My Bookings</h1>
+                <p>View and manage all your appointments</p>
+            </div>
+            <a href="{{ url_for('booking') }}" class="new-booking-btn">
+                <i class="fas fa-plus-circle"></i> New Booking
+            </a>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' if category == 'danger' else 'exclamation-triangle' if category == 'warning' else 'info-circle' }}"></i>
+                            <span>{{ message }}</span>
+                            <button class="close-flash" onclick="this.parentElement.style.display='none';">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Bookings Statistics -->
+        <div class="bookings-stats">
+            <div class="stat-card pending">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ pending_count }}</h3>
+                    <p>Pending</p>
+                </div>
+            </div>
+
+            <div class="stat-card approved">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ approved_count }}</h3>
+                    <p>Approved</p>
+                </div>
+            </div>
+
+            <div class="stat-card cancelled">
+                <div class="stat-icon">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ cancelled_count }}</h3>
+                    <p>Cancelled</p>
+                </div>
+            </div>
+
+            <div class="stat-card total">
+                <div class="stat-icon">
+                    <i class="fas fa-list"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ total_count }}</h3>
+                    <p>Total</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <button class="tab-btn active" data-filter="all">
+                <i class="fas fa-list"></i> All Bookings
+            </button>
+            <button class="tab-btn" data-filter="pending">
+                <i class="fas fa-clock"></i> Pending
+            </button>
+            <button class="tab-btn" data-filter="approved">
+                <i class="fas fa-check-circle"></i> Approved
+            </button>
+            <button class="tab-btn" data-filter="cancelled">
+                <i class="fas fa-times-circle"></i> Cancelled
+            </button>
+        </div>
+
+        <!-- Bookings List -->
+        <div class="bookings-list">
+            {% if bookings %}
+                {% for booking in bookings %}
+                <div class="booking-card" data-status="{{ booking.status }}">
+                    <div class="booking-status-badge status-{{ booking.status }}">
+                        <i class="fas fa-{{ 'clock' if booking.status == 'pending' else 'check-circle' if booking.status == 'approved' else 'times-circle' }}"></i>
+                        {{ booking.status.upper() }}
+                    </div>
+
+                    <div class="booking-main-info">
+                        <div class="booking-service">
+                            <i class="fas fa-spa"></i>
+                            <h3>{{ booking.service_type }}</h3>
+                        </div>
+
+                        <div class="booking-details">
+                            <div class="detail-item">
+                                <i class="fas fa-calendar-alt"></i>
+                                <div class="detail-content">
+                                    <span class="detail-label">Date</span>
+                                    <span class="detail-value">{{ booking.booking_date.strftime('%A, %B %d, %Y') }}</span>
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <i class="fas fa-clock"></i>
+                                <div class="detail-content">
+                                    <span class="detail-label">Time</span>
+                                    <span class="detail-value">{{ booking.booking_time.strftime('%I:%M %p') }}</span>
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <i class="fas fa-hashtag"></i>
+                                <div class="detail-content">
+                                    <span class="detail-label">Booking ID</span>
+                                    <span class="detail-value">#{{ booking.id }}</span>
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <i class="fas fa-info-circle"></i>
+                                <div class="detail-content">
+                                    <span class="detail-label">Booked On</span>
+                                    <span class="detail-value">{{ booking.created_at.strftime('%B %d, %Y at %I:%M %p') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="booking-actions">
+                        {% if booking.status == 'pending' %}
+                            <div class="info-message pending-info">
+                                <i class="fas fa-hourglass-half"></i>
+                                <span>Awaiting admin approval</span>
+                            </div>
+                        {% elif booking.status == 'approved' %}
+                            <div class="info-message approved-info">
+                                <i class="fas fa-check-double"></i>
+                                <span>Confirmed - Please arrive 10 minutes early</span>
+                            </div>
+                        {% elif booking.status == 'cancelled' %}
+                            <div class="info-message cancelled-info">
+                                <i class="fas fa-ban"></i>
+                                <span>This booking has been cancelled</span>
+                            </div>
+                        {% endif %}
+
+                        {% if booking.status == 'pending' %}
+                            <button class="action-btn cancel-btn" onclick="cancelBooking({{ booking.id }}, '{{ booking.service_type }}', '{{ booking.booking_date.strftime('%Y-%m-%d') }}', '{{ booking.booking_time.strftime('%H:%M') }}')">
+                                <i class="fas fa-times"></i> Cancel Request
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-bookings">
+                    <div class="no-bookings-icon">
+                        <i class="fas fa-calendar-times"></i>
+                    </div>
+                    <h3>No Bookings Found</h3>
+                    <p>No booking available yet </p>
+                    
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Empty State for Filtered Results
+        <div class="no-results" style="display: none;">
+            <div class="no-results-icon">
+                <i class="fas fa-search"></i>
+            </div>
+            <h3>No Bookings Found</h3>
+            <p>No bookings match the selected filter.</p>
+        </div>
+    </div>-->
+
+    <!-- Cancel Confirmation Modal-->
+    <div class="modal" id="cancelModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Cancel Booking</h3>
+                <button class="modal-close" onclick="closeCancelModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to cancel this booking?</p>
+                <div class="cancel-booking-details">
+                    <p><strong>Service:</strong> <span id="cancelService"></span></p>
+                    <p><strong>Date:</strong> <span id="cancelDate"></span></p>
+                    <p><strong>Time:</strong> <span id="cancelTime"></span></p>
+                </div>
+                <p class="warning-text">
+                    <i class="fas fa-info-circle"></i>
+                    This action cannot be undone. You will need to create a new booking if you change your mind.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel-action" onclick="closeCancelModal()">
+                    <i class="fas fa-arrow-left"></i> Keep Booking
+                </button>
+                <a id="confirmCancelBtn" href="#" class="modal-btn confirm-cancel">
+                    <i class="fas fa-check"></i> Yes, Cancel Booking
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Filter functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterButtons = document.querySelectorAll('.tab-btn');
+            const bookingCards = document.querySelectorAll('.booking-card');
+            const bookingsList = document.querySelector('.bookings-list');
+            const noResults = document.querySelector('.no-results');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // Add active class to clicked button
+                    this.classList.add('active');
+
+                    // Get filter value
+                    const filter = this.getAttribute('data-filter');
+
+                    // Filter bookings
+                    let visibleCount = 0;
+                    bookingCards.forEach(card => {
+                        if (filter === 'all' || card.getAttribute('data-status') === filter) {
+                            card.style.display = 'block';
+                            visibleCount++;
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+
+                    // Show/hide no results message
+                    if (visibleCount === 0 && bookingCards.length > 0) {
+                        bookingsList.style.display = 'none';
+                        noResults.style.display = 'flex';
+                    } else {
+                        bookingsList.style.display = 'block';
+                        noResults.style.display = 'none';
+                    }
+                });
+            });
+
+            // Auto-hide flash messages after 5 seconds
+            setTimeout(() => {
+                const flashMessages = document.querySelectorAll('.flash-message');
+                flashMessages.forEach(message => {
+                    message.style.opacity = '0';
+                    setTimeout(() => {
+                        message.style.display = 'none';
+                    }, 300);
+                });
+            }, 5000);
+        });
+
+        // Cancel booking modal functions
+        function cancelBooking(bookingId, service, date, time) {
+            document.getElementById('cancelService').textContent = service;
+            document.getElementById('cancelDate').textContent = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            // Format time
+            const [hours, minutes] = time.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+            document.getElementById('cancelTime').textContent = `${displayHour}:${minutes} ${ampm}`;
+            
+            document.getElementById('confirmCancelBtn').href = `/user/cancel-booking/${bookingId}`;
+            document.getElementById('cancelModal').style.display = 'flex';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('cancelModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('cancelModal');
+            if (event.target === modal) {
+                closeCancelModal();
+            }
+        }
+    </script>
+    {% endblock %}
+</body>
+</html>

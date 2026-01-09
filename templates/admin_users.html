@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users.css') }}">
+</head>
+<body>
+
+{% extends "admin_navbar.html" %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1>User Management</h1>
+            <p>Manage user accounts and permissions</p>
+        </div>
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-number">{{ users|length }}</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ users|selectattr('is_admin', 'equalto', true)|list|length }}</div>
+                <div class="stat-label">Admins</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ users|selectattr('is_admin', 'equalto', false)|list|length }}</div>
+                <div class="stat-label">Regular Users</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>All Users</h2>
+                <div class="section-actions">
+                    <span class="badge">{{ users|length }} Total</span>
+                </div>
+            </div>
+
+            {% if users %}
+            <div class="users-management">
+                <div class="users-table-container">
+                    <table class="users-table-full">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Joined</th>
+                                <th>Bookings</th>
+                                <th>Role</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr class="{% if user.is_admin %}admin-row{% endif %}">
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar {% if user.is_admin %}admin-avatar{% endif %}">
+                                            {{ user.username[0].upper() }}
+                                        </div>
+                                        <div class="user-details">
+                                            <span class="username">{{ user.username }}</span>
+                                            {% if user.id == session.user_id %}
+                                            <span class="current-user-badge">You</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="email-cell">{{ user.email }}</td>
+                                <td class="date-cell">
+                                    {% if user.created_at %}
+                                        {{ user.created_at.strftime('%Y-%m-%d') }}
+                                        <br>
+                                        <small>{{ user.created_at.strftime('%H:%M') }}</small>
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td class="bookings-cell">
+                                    <div class="booking-count">
+                                        <span class="count">{{ user.bookings|length }}</span>
+                                        <small>bookings</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="status-badge {% if user.is_admin %}admin{% else %}user{% endif %}">
+                                        {% if user.is_admin %}
+                                            Admin
+                                        {% else %}
+                                            User
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td class="actions-cell">
+                                    <div class="user-actions">
+                                        {% if user.id != session.user_id %}
+                                        <a href="{{ url_for('toggle_admin', user_id=user.id) }}" 
+                                           class="btn btn-sm {% if user.is_admin %}btn-demote{% else %}btn-promote{% endif %}"
+                                           onclick="return confirm('Are you sure you want to {% if user.is_admin %}remove admin privileges from{% else %}make{% endif %} {{ user.username }} {% if user.is_admin %}?{% else %}an admin?{% endif %}')">
+                                            {% if user.is_admin %}
+                                                Demote
+                                            {% else %}
+                                                Promote
+                                            {% endif %}
+                                        </a>
+                                        <a href="{{ url_for('delete_user', user_id=user.id) }}" 
+                                           class="btn btn-sm btn-delete"
+                                           onclick="return confirm('Are you sure you want to delete {{ user.username }}? This action cannot be undone and will also delete all their bookings.')">
+                                            Delete
+                                        </a>
+                                        {% else %}
+                                        <span class="current-user-notice">Current User</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <h3>No Users Found</h3>
+                <p>No users have been registered yet.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- User Statistics -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>User Statistics</h2>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-icon">👤</div>
+                    <div class="stat-content">
+                        <h3>{{ users|selectattr('is_admin', 'equalto', false)|list|length }}</h3>
+                        <p>Regular Users</p>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">👑</div>
+                    <div class="stat-content">
+                        <h3>{{ users|selectattr('is_admin', 'equalto', true)|list|length }}</h3>
+                        <p>Administrators</p>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-content">
+                        <h3>
+                            {% set total_bookings = 0 %}
+                            {% for user in users %}
+                                {% set total_bookings = total_bookings + user.bookings|length %}
+                            {% endfor %}
+                            {{ total_bookings }}
+                        </h3>
+                        <p>Total Bookings</p>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-content">
+                        <h3>
+                            {% set total_bookings = 0 %}
+                            {% for user in users %}
+                                {% set total_bookings = total_bookings + user.bookings|length %}
+                            {% endfor %}
+                            {% if users|length > 0 %}
+                                {{ "%.1f"|format(total_bookings / users|length) }}
+                            {% else %}
+                                0.0
+                            {% endif %}
+                        </h3>
+                        <p>Avg Bookings per User</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>Recent User Activity</h2>
+            </div>
+            <div class="activity-feed">
+                {% for user in users[:5] %}
+                <div class="activity-item">
+                    <div class="activity-icon user">👤</div>
+                    <div class="activity-content">
+                        <p><strong>{{ user.username }}</strong> 
+                            {% if user.is_admin %}(Admin){% endif %} 
+                            joined the platform</p>
+                        <span class="activity-time">
+                            {% if user.created_at %}
+                                {{ user.created_at.strftime('%Y-%m-%d at %H:%M') }}
+                            {% else %}
+                                Date unknown
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+</body>
+</html>

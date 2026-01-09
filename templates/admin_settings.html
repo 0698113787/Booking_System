@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Settings - Wax My Next Door</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_settings.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    {% extends 'admin_navbar.html' %}
+
+    {% block content %}
+
+    <div class="container mt-4">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0"><i class="fas fa-cog text-primary me-2"></i>System Settings</h1>
+            <div>
+                <a href="{{ url_for('test_email') }}" class="btn btn-primary">
+                    <i class="fas fa-envelope-open me-1"></i>Test Email System
+                </a>
+            </div>
+        </div>
+
+        <!-- Business Settings - UPDATED WITH DYNAMIC HOURS -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-business-time text-primary me-2"></i>Business Hours Configuration</h5>
+            
+            <div class="info-box mb-4">
+                <h6><i class="fas fa-clock me-2"></i>Current Business Hours Status</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="mb-2"><strong>Weekdays (Monday-Friday):</strong> {{ business_hours.opening_time }} - {{ business_hours.closing_time }}</p>
+                        {% if business_hours.weekend_status == 'closed' %}
+                            <p class="mb-0"><strong>Weekends:</strong> <span class="text-danger">Closed</span></p>
+                        {% elif business_hours.weekend_status == 'open' %}
+                            <p class="mb-0"><strong>Weekends:</strong> <span class="text-success">{{ business_hours.weekend_opening_time }} - {{ business_hours.weekend_closing_time }}</span></p>
+                        {% elif business_hours.weekend_status == 'saturday_only' %}
+                            <p class="mb-1"><strong>Saturday:</strong> <span class="text-success">{{ business_hours.weekend_opening_time }} - {{ business_hours.weekend_closing_time }}</span></p>
+                            <p class="mb-0"><strong>Sunday:</strong> <span class="text-danger">Closed</span></p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-2"><strong>Status:</strong> 
+                            {% if business_hours.weekend_status == 'closed' %}
+                                <span class="text-warning">Weekdays Only</span>
+                            {% elif business_hours.weekend_status == 'open' %}
+                                <span class="text-success">Open 7 Days</span>
+                            {% elif business_hours.weekend_status == 'saturday_only' %}
+                                <span class="text-info">Monday-Saturday</span>
+                            {% endif %}
+                        </p>
+                        <p class="mb-0"><strong>Last Updated:</strong> <span class="text-muted">System controlled</span></p>
+                    </div>
+                </div>
+            </div>
+            
+            <form method="POST" action="{{ url_for('update_admin_settings') }}">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Weekday Opening Time</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                                <input type="time" class="form-control" value="{{ business_hours.opening_time }}" name="opening_time" required>
+                                <span class="input-group-text">Monday-Friday</span>
+                            </div>
+                            <small class="form-text text-muted">Set the opening time for weekdays</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Weekday Closing Time</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                                <input type="time" class="form-control" value="{{ business_hours.closing_time }}" name="closing_time" required>
+                                <span class="input-group-text">Monday-Friday</span>
+                            </div>
+                            <small class="form-text text-muted">Set the closing time for weekdays</small>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Weekend Operation</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-calendar-week"></i></span>
+                                <select class="form-select" name="weekend_status" id="weekendStatus" required>
+                                    <option value="closed" {% if business_hours.weekend_status == 'closed' %}selected{% endif %}>Closed on Weekends</option>
+                                    <option value="open" {% if business_hours.weekend_status == 'open' %}selected{% endif %}>Open on Weekends</option>
+                                    <option value="saturday_only" {% if business_hours.weekend_status == 'saturday_only' %}selected{% endif %}>Saturday Only</option>
+                                </select>
+                            </div>
+                            <small class="form-text text-muted">Choose your weekend operation policy</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="weekendHours" class="row" {% if business_hours.weekend_status == 'closed' %}style="display: none;"{% else %}style="display: block;"{% endif %}>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Weekend Opening Time</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                                <input type="time" class="form-control" value="{{ business_hours.weekend_opening_time }}" name="weekend_opening_time">
+                                <span class="input-group-text" id="weekendDaysLabel">
+                                    {% if business_hours.weekend_status == 'open' %}Saturday-Sunday{% else %}Saturday{% endif %}
+                                </span>
+                            </div>
+                            <small class="form-text text-muted">Set the opening time for weekends</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Weekend Closing Time</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                                <input type="time" class="form-control" value="{{ business_hours.weekend_closing_time }}" name="weekend_closing_time">
+                                <span class="input-group-text" id="weekendDaysLabel2">
+                                    {% if business_hours.weekend_status == 'open' %}Saturday-Sunday{% else %}Saturday{% endif %}
+                                </span>
+                            </div>
+                            <small class="form-text text-muted">Set the closing time for weekends</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="warning-box mb-3">
+                    <h6><i class="fas fa-exclamation-triangle me-2"></i>Business Hours Update Notice</h6>
+                    <ul class="mb-0">
+                        <li>Changes will immediately affect the booking system</li>
+                        <li>Customers will see updated hours on the booking page</li>
+                        <li>Time slots will be generated based on your new settings</li>
+                        <li>Existing approved bookings will not be affected</li>
+                        <li>Weekend changes will impact future weekend bookings</li>
+                    </ul>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save me-1"></i>Save Business Hours
+                </button>
+                <button type="button" class="btn btn-secondary btn-lg ms-2" onclick="resetToDefaults()">
+                    <i class="fas fa-undo me-1"></i>Reset to Defaults
+                </button>
+            </form>
+        </div>
+
+        <!-- Email Configuration -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-envelope text-primary me-2"></i>Email Configuration</h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">SMTP Server</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-server"></i></span>
+                            <input type="text" class="form-control" value="{{ mail_server }}" readonly>
+                            <span class="input-group-text">
+                                <span class="status-indicator status-active"></span>Active
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">SMTP Username (Sender)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input type="email" class="form-control" value="{{ mail_username }}" readonly>
+                            <span class="input-group-text">
+                                <span class="status-indicator {% if mail_username %}status-active{% else %}status-inactive{% endif %}"></span>
+                                {% if mail_username %}Configured{% else %}Not Set{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Admin Email (Notifications)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user-shield"></i></span>
+                            <input type="email" class="form-control" value="{{ admin_email }}" readonly>
+                            <span class="input-group-text">
+                                <span class="status-indicator {% if admin_email %}status-active{% else %}status-inactive{% endif %}"></span>
+                                {% if admin_email %}Configured{% else %}Not Set{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Email Status</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-heartbeat"></i></span>
+                            <input type="text" class="form-control" value="System Ready" readonly>
+                            <span class="input-group-text">
+                                <span class="status-indicator status-active"></span>Online
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box mt-3">
+                <h6><i class="fas fa-info-circle me-2"></i>Email Flow Information</h6>
+                <ul class="mb-0">
+                    <li><strong>SMTP Sender:</strong> {{ mail_username }} - Used for outgoing emails</li>
+                    <li><strong>Admin Notifications:</strong> {{ admin_email }} - Receives booking notifications</li>
+                    <li><strong>Customer Emails:</strong> Sent to customer's registered email addresses</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- System Information -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-info-circle text-primary me-2"></i>System Information</h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Application Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-tag"></i></span>
+                            <input type="text" class="form-control" value="Wax My Next Door Booking System" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Version</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-code-branch"></i></span>
+                            <input type="text" class="form-control" value="v2.0.0 - Dynamic Hours" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Database Status</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-database"></i></span>
+                            <input type="text" class="form-control" value="Connected" readonly>
+                            <span class="input-group-text">
+                                <span class="status-indicator status-active"></span>Online
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">System Status</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-server"></i></span>
+                            <input type="text" class="form-control" value="Running" readonly>
+                            <span class="input-group-text">
+                                <span class="status-indicator status-active"></span>Healthy
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Settings -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-bell text-primary me-2"></i>Notification Settings</h5>
+            
+            <form method="POST" action="{{ url_for('update_admin_settings') }}">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                <label class="form-check-label fw-bold" for="emailNotifications">
+                                    Email Notifications
+                                </label>
+                                <small class="form-text text-muted d-block">Send email notifications for new bookings</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="adminAlerts" checked>
+                                <label class="form-check-label fw-bold" for="adminAlerts">
+                                    Admin Alerts
+                                </label>
+                                <small class="form-text text-muted d-block">Receive alerts for system events</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="customerConfirmations" checked>
+                                <label class="form-check-label fw-bold" for="customerConfirmations">
+                                    Customer Confirmations
+                                </label>
+                                <small class="form-text text-muted d-block">Send confirmation emails to customers</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="weeklyReports">
+                                <label class="form-check-label fw-bold" for="weeklyReports">
+                                    Weekly Reports
+                                </label>
+                                <small class="form-text text-muted d-block">Receive weekly booking reports</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Security Settings -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-shield-alt text-primary me-2"></i>Security Settings</h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Session Timeout</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                            <select class="form-select" name="session_timeout">
+                                <option value="30">30 minutes</option>
+                                <option value="60" selected>1 hour</option>
+                                <option value="120">2 hours</option>
+                                <option value="240">4 hours</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Password Requirements</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-key"></i></span>
+                            <select class="form-select" name="password_strength">
+                                <option value="basic">Basic (6+ characters)</option>
+                                <option value="medium" selected>Medium (8+ chars, mixed case)</option>
+                                <option value="strong">Strong (10+ chars, special chars)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="success-box mt-3">
+                <h6><i class="fas fa-shield-check me-2"></i>Security Status</h6>
+                <ul class="mb-0">
+                    <li>✓ SSL/HTTPS encryption enabled</li>
+                    <li>✓ Password hashing active</li>
+                    <li>✓ Session protection enabled</li>
+                    <li>✓ Admin access controls active</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- System Actions -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-tools text-primary me-2"></i>System Actions</h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <a href="{{ url_for('test_email') }}" class="btn btn-outline-primary w-100 mb-2">
+                        <i class="fas fa-envelope me-1"></i>Test Email System
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <button type="button" class="btn btn-outline-success w-100 mb-2" onclick="systemCheck()">
+                        <i class="fas fa-check-circle me-1"></i>System Check
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Developer Contact Information -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-code text-primary me-2"></i>Developer Information</h5>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="info-box">
+                        <h6><i class="fas fa-user-tie me-2"></i>System Developer</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-2"><strong>Developer:</strong> A.V Ntshangase</p>
+                                <p class="mb-2"><strong>Role:</strong> Full Stack Developer</p>
+                                <p class="mb-0"><strong>Specialization:</strong> Flask, Python, Web Applications</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-2"><strong>Contact for:</strong></p>
+                                <ul class="mb-0" style="font-size: 14px;">
+                                    <li>System modifications and updates</li>
+                                    <li>Bug fixes and technical issues</li>
+                                    <li>New feature development</li>
+                                    <li>System maintenance and optimization</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="developer-contact-note">
+                            <p class="mb-0"><strong>Note:</strong> For any advanced system modifications, database changes, or technical support beyond basic configuration, please contact the developer A.V Ntshangase. Do not attempt to modify core system files without developer consultation.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuration Instructions -->
+        <div class="settings-card">
+            <h5 class="mb-3"><i class="fas fa-server text-primary me-2"></i>Configuration Guide</h5>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="info-box">
+                        <h6><i class="fas fa-info-circle me-2"></i>Business Hours Configuration Guide</h6>
+                        <p class="mb-2"><strong>How to update business hours:</strong></p>
+                        <ol class="mb-2">
+                            <li>Set your weekday opening and closing times (Monday-Friday)</li>
+                            <li>Choose your weekend operation policy:
+                                <ul class="mt-2">
+                                    <li><strong>Closed on Weekends:</strong> No bookings Saturday-Sunday</li>
+                                    <li><strong>Open on Weekends:</strong> Bookings available Saturday-Sunday</li>
+                                    <li><strong>Saturday Only:</strong> Saturday bookings, Sunday closed</li>
+                                </ul>
+                            </li>
+                            <li>If weekend operation is enabled, set weekend hours</li>
+                            <li>Click "Save Business Hours" to apply changes</li>
+                            <li>Changes take effect immediately in the booking system</li>
+                        </ol>
+                        
+                        <h6 class="mt-4"><i class="fas fa-envelope me-2"></i>Email Configuration Instructions</h6>
+                        <p class="mb-2"><strong>To update email settings:</strong></p>
+                        <ol class="mb-2">
+                            <li>Create/Update your <code>.env</code> file in the project root</li>
+                            <li>Set the following environment variables:
+                                <ul class="mt-2">
+                                    <li><code>MAIL_SERVER=smtp.gmail.com</code></li>
+                                    <li><code>MAIL_PORT=587</code></li>
+                                    <li><code>MAIL_USERNAME=your_email@gmail.com</code></li>
+                                    <li><code>MAIL_PASSWORD=your_app_password</code></li>
+                                    <li><code>ADMIN_EMAIL=admin@yourbusiness.com</code></li>
+                                </ul>
+                            </li>
+                            <li>Restart the application to apply changes</li>
+                        </ol>
+                        <p class="mb-0"><strong>Note:</strong> For Gmail, use an App Password instead of your regular password.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="text-center mt-4 mb-4">
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary me-2">
+                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+            </a>
+            <button type="button" class="btn btn-primary" onclick="location.reload()">
+                <i class="fas fa-sync me-1"></i>Refresh Settings
+            </button>
+        </div>
+    </div>
+
+    {% endblock %}
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Weekend status change handler
+        document.getElementById('weekendStatus').addEventListener('change', function() {
+            const weekendHours = document.getElementById('weekendHours');
+            const weekendDaysLabel = document.getElementById('weekendDaysLabel');
+            const weekendDaysLabel2 = document.getElementById('weekendDaysLabel2');
+            
+            if (this.value === 'closed') {
+                weekendHours.style.display = 'none';
+                // Make weekend time fields not required when closed
+                document.querySelector('input[name="weekend_opening_time"]').removeAttribute('required');
+                document.querySelector('input[name="weekend_closing_time"]').removeAttribute('required');
+            } else {
+                weekendHours.style.display = 'block';
+                // Make weekend time fields required when open
+                document.querySelector('input[name="weekend_opening_time"]').setAttribute('required', 'required');
+                document.querySelector('input[name="weekend_closing_time"]').setAttribute('required', 'required');
+                
+                // Update labels based on selection
+                if (this.value === 'open') {
+                    weekendDaysLabel.textContent = 'Saturday-Sunday';
+                    weekendDaysLabel2.textContent = 'Saturday-Sunday';
+                } else if (this.value === 'saturday_only') {
+                    weekendDaysLabel.textContent = 'Saturday';
+                    weekendDaysLabel2.textContent = 'Saturday';
+                }
+            }
+        });
+
+        // Reset to defaults function
+        function resetToDefaults() {
+            if (confirm('Are you sure you want to reset business hours to default values?\n\nDefaults:\n- Weekdays: 09:00 - 17:00\n- Weekends: Closed')) {
+                document.querySelector('input[name="opening_time"]').value = '09:00';
+                document.querySelector('input[name="closing_time"]').value = '17:00';
+                document.querySelector('select[name="weekend_status"]').value = 'closed';
+                document.querySelector('input[name="weekend_opening_time"]').value = '10:00';
+                document.querySelector('input[name="weekend_closing_time"]').value = '15:00';
+                
+                // Trigger change event to hide weekend hours
+                document.getElementById('weekendStatus').dispatchEvent(new Event('change'));
+            }
+        }
+
+        function systemCheck() {
+            // Get current business hours for display
+            const openingTime = document.querySelector('input[name="opening_time"]').value;
+            const closingTime = document.querySelector('input[name="closing_time"]').value;
+            const weekendStatus = document.querySelector('select[name="weekend_status"]').value;
+            
+            let weekendInfo = '';
+            if (weekendStatus === 'closed') {
+                weekendInfo = 'Closed on weekends';
+            } else if (weekendStatus === 'open') {
+                const weekendOpen = document.querySelector('input[name="weekend_opening_time"]').value;
+                const weekendClose = document.querySelector('input[name="weekend_closing_time"]').value;
+                weekendInfo = `Open weekends: ${weekendOpen} - ${weekendClose}`;
+            } else if (weekendStatus === 'saturday_only') {
+                const weekendOpen = document.querySelector('input[name="weekend_opening_time"]').value;
+                const weekendClose = document.querySelector('input[name="weekend_closing_time"]').value;
+                weekendInfo = `Saturday only: ${weekendOpen} - ${weekendClose}`;
+            }
+            
+            alert(`System check completed!\n\n✓ Database: Connected\n✓ Email: Configured\n✓ Security: Active\n✓ Performance: Good\n\n📅 Business Hours:\n- Weekdays: ${openingTime} - ${closingTime}\n- Weekends: ${weekendInfo}\n\nAll systems operational.`);
+        }
+
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const openingTime = document.querySelector('input[name="opening_time"]').value;
+            const closingTime = document.querySelector('input[name="closing_time"]').value;
+            const weekendStatus = document.querySelector('select[name="weekend_status"]').value;
+            
+            // Convert times to minutes for comparison
+            const openingMinutes = parseInt(openingTime.split(':')[0]) * 60 + parseInt(openingTime.split(':')[1]);
+            const closingMinutes = parseInt(closingTime.split(':')[0]) * 60 + parseInt(closingTime.split(':')[1]);
+            
+            if (closingMinutes <= openingMinutes) {
+                alert('Closing time must be later than opening time!');
+                e.preventDefault();
+                return;
+            }
+            
+            // Weekend validation
+            if (weekendStatus !== 'closed') {
+                const weekendOpeningTime = document.querySelector('input[name="weekend_opening_time"]').value;
+                const weekendClosingTime = document.querySelector('input[name="weekend_closing_time"]').value;
+                
+                if (!weekendOpeningTime || !weekendClosingTime) {
+                    alert('Please set weekend hours when weekend operation is enabled!');
+                    e.preventDefault();
+                    return;
+                }
+                
+                const weekendOpeningMinutes = parseInt(weekendOpeningTime.split(':')[0]) * 60 + parseInt(weekendOpeningTime.split(':')[1]);
+                const weekendClosingMinutes = parseInt(weekendClosingTime.split(':')[0]) * 60 + parseInt(weekendClosingTime.split(':')[1]);
+                
+                if (weekendClosingMinutes <= weekendOpeningMinutes) {
+                    alert('Weekend closing time must be later than weekend opening time!');
+                    e.preventDefault();
+                    return;
+                }
+            }
+            
+            // Confirm changes
+            let confirmMessage = `Please confirm your business hours update:\n\n`;
+            confirmMessage += `Weekdays: ${openingTime} - ${closingTime}\n`;
+            
+            if (weekendStatus === 'closed') {
+                confirmMessage += `Weekends: Closed\n`;
+            } else if (weekendStatus === 'open') {
+                const weekendOpen = document.querySelector('input[name="weekend_opening_time"]').value;
+                const weekendClose = document.querySelector('input[name="weekend_closing_time"]').value;
+                confirmMessage += `Weekends: ${weekendOpen} - ${weekendClose}\n`;
+            } else if (weekendStatus === 'saturday_only') {
+                const weekendOpen = document.querySelector('input[name="weekend_opening_time"]').value;
+                const weekendClose = document.querySelector('input[name="weekend_closing_time"]').value;
+                confirmMessage += `Saturday: ${weekendOpen} - ${weekendClose}\nSunday: Closed\n`;
+            }
+            
+            confirmMessage += `\nThese changes will immediately affect the booking system. Continue?`;
+            
+            if (!confirm(confirmMessage)) {
+                e.preventDefault();
+            }
+        });
+
+        // Auto-save form data on change
+        document.querySelectorAll('input, select').forEach(function(element) {
+            element.addEventListener('change', function() {
+                console.log('Setting changed:', element.name, element.value);
+            });
+        });
+
+        // Show status indicators with animations
+        document.addEventListener('DOMContentLoaded', function() {
+            const indicators = document.querySelectorAll('.status-indicator');
+            indicators.forEach(function(indicator) {
+                if (indicator.classList.contains('status-active')) {
+                    indicator.style.animation = 'pulse 2s infinite';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

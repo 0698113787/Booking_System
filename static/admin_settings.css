@@ -1,0 +1,497 @@
+/* Admin Settings CSS - Modern Professional Design */
+
+/* Base styling */
+body {
+    background-color: #f8f9fa;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Container improvements */
+.container {
+    max-width: 1200px;
+    padding: 0 20px;
+}
+
+/* Page header */
+.h3 {
+    color: #495057;
+    font-weight: 600;
+    font-size: 1.75rem;
+}
+
+/* Settings cards with modern design */
+.settings-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.settings-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+/* Card headers */
+.settings-card h5 {
+    color: #495057;
+    font-weight: 600;
+    font-size: 1.25rem;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+}
+
+.settings-card h5 i {
+    margin-right: 10px;
+    font-size: 1.1rem;
+}
+
+.settings-card h6 {
+    color: #6c757d;
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+}
+
+/* Information boxes */
+.info-box {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-left: 4px solid #007bff;
+}
+
+.warning-box {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    border: 1px solid #ffeaa7;
+    border-radius: 10px;
+    padding: 20px;
+    color: #856404;
+    border-left: 4px solid #ffc107;
+    margin-bottom: 20px;
+}
+
+.success-box {
+    background: linear-gradient(135deg, #d1edff 0%, #b8daff 100%);
+    border: 1px solid #b8daff;
+    border-radius: 10px;
+    padding: 20px;
+    color: #004085;
+    border-left: 4px solid #007bff;
+}
+
+/* Developer contact note */
+.developer-contact-note {
+    background: linear-gradient(135deg, #e7f3ff 0%, #cce7ff 100%);
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+    margin-top: 15px;
+}
+
+/* Form styling */
+.form-label.fw-bold {
+    color: #495057;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.form-control {
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.form-control:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.15);
+    outline: none;
+}
+
+.form-select {
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.form-select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.15);
+    outline: none;
+}
+
+/* Input groups */
+.input-group {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.input-group-text {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #ced4da;
+    color: #6c757d;
+    font-weight: 500;
+    padding: 12px 16px;
+}
+
+.input-group-text i {
+    width: 16px;
+    text-align: center;
+    color: #007bff;
+}
+
+/* Status indicators */
+.status-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 8px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.status-active {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    animation: pulse-glow 2s infinite;
+}
+
+.status-inactive {
+    background: linear-gradient(135deg, #dc3545 0%, #e74c3c 100%);
+}
+
+/* Enhanced pulse animation */
+@keyframes pulse-glow {
+    0% { 
+        opacity: 1;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8), 0 0 8px rgba(40, 167, 69, 0.4);
+    }
+    50% { 
+        opacity: 0.7;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8), 0 0 12px rgba(40, 167, 69, 0.6);
+    }
+    100% { 
+        opacity: 1;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8), 0 0 8px rgba(40, 167, 69, 0.4);
+    }
+}
+
+/* Button styling with gradients */
+.btn-primary {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #545b62 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(108, 117, 125, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, #545b62 0%, #3d4348 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4);
+}
+
+.btn-outline-primary {
+    color: #007bff;
+    border: 2px solid #007bff;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-weight: 600;
+    background: transparent;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-primary:hover {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+.btn-outline-success {
+    color: #28a745;
+    border: 2px solid #28a745;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-weight: 600;
+    background: transparent;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-success:hover {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+/* Form switches */
+.form-check-input {
+    width: 3rem;
+    height: 1.5rem;
+    border-radius: 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-check-input:checked {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    border-color: #007bff;
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+}
+
+.form-check-input:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.15);
+}
+
+/* Alert styling */
+.alert {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #d1edff 0%, #b8daff 100%);
+    color: #004085;
+    border-left: 4px solid #007bff;
+}
+
+.alert-danger {
+    background: linear-gradient(135deg, #f8d7da 0%, #f1aeb5 100%);
+    color: #721c24;
+    border-left: 4px solid #dc3545;
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    color: #856404;
+    border-left: 4px solid #ffc107;
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #d1ecf1 0%, #b3d7e0 100%);
+    color: #0c5460;
+    border-left: 4px solid #17a2b8;
+}
+
+/* Weekend hours section with smooth transition */
+#weekendHours {
+    transition: all 0.4s ease;
+    overflow: hidden;
+}
+
+/* List styling */
+.info-box ul,
+.warning-box ul,
+.success-box ul {
+    margin-bottom: 0;
+    padding-left: 25px;
+}
+
+.info-box li,
+.warning-box li,
+.success-box li {
+    margin-bottom: 8px;
+    line-height: 1.5;
+}
+
+/* Code styling */
+code {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.875em;
+    color: #e83e8c;
+    border: 1px solid #dee2e6;
+    font-family: 'Monaco', 'Consolas', monospace;
+}
+
+/* Text colors */
+.text-success {
+    color: #28a745 !important;
+    font-weight: 600;
+}
+
+.text-danger {
+    color: #dc3545 !important;
+    font-weight: 600;
+}
+
+.text-warning {
+    color: #ffc107 !important;
+    font-weight: 600;
+}
+
+.text-info {
+    color: #17a2b8 !important;
+    font-weight: 600;
+}
+
+.text-muted {
+    color: #6c757d !important;
+}
+
+/* HR styling */
+hr {
+    border: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #dee2e6, transparent);
+    margin: 20px 0;
+}
+
+/* Small text improvements */
+small.form-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #6c757d;
+    margin-top: 5px;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .settings-card {
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .container {
+        padding: 0 15px;
+    }
+    
+    .d-flex.justify-content-between {
+        flex-direction: column;
+        gap: 15px;
+        align-items: stretch;
+    }
+    
+    .btn-lg {
+        font-size: 1rem;
+        padding: 12px 20px;
+        width: 100%;
+        margin-bottom: 10px;
+    }
+    
+    .btn-lg.ms-2 {
+        margin-left: 0 !important;
+    }
+    
+    .input-group-text {
+        font-size: 0.9rem;
+        padding: 10px 12px;
+    }
+    
+    .form-control,
+    .form-select {
+        padding: 10px 14px;
+        font-size: 0.9rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .settings-card {
+        padding: 15px;
+    }
+    
+    .h3 {
+        font-size: 1.5rem;
+    }
+    
+    .settings-card h5 {
+        font-size: 1.1rem;
+    }
+    
+    .info-box,
+    .warning-box,
+    .success-box {
+        padding: 15px;
+    }
+}
+
+/* Animation for page load */
+.settings-card {
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+.settings-card:nth-child(even) {
+    animation-delay: 0.1s;
+}
+
+.settings-card:nth-child(odd) {
+    animation-delay: 0.05s;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Enhanced focus states */
+*:focus {
+    outline: none;
+}
+
+.form-control:focus,
+.form-select:focus,
+.btn:focus {
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.15);
+}
+
+/* Professional spacing */
+.mb-3 {
+    margin-bottom: 1.5rem !important;
+}
+
+.mb-4 {
+    margin-bottom: 2rem !important;
+}
+
+/* Icon improvements */
+.fas,
+.far {
+    transition: all 0.2s ease;
+}
+
+.settings-card:hover .fas,
+.settings-card:hover .far {
+    transform: scale(1.05);
+}

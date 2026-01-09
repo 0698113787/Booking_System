@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Wax My Next Door</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+{% extends "admin_navbar.html" %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1>Admin Dashboard</h1>
+            <p>Manage your business operations</p>
+        </div>
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-number">{{ pending_bookings|length }}</div>
+                <div class="stat-label">Pending Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ approved_bookings|length }}</div>
+                <div class="stat-label">Approved Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ total_users|default(0) }}</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <h2>Quick Actions</h2>
+            <div class="actions-grid">
+                <a href="{{ url_for('admin_users') }}" class="action-card">
+                    <div class="action-icon">👥</div>
+                    <div class="action-content">
+                        <h3>Manage Users</h3>
+                        <p>View and manage user accounts</p>
+                    </div>
+                </a>
+                <a href="{{ url_for('test_email') }}" class="action-card">
+                    <div class="action-icon">📧</div>
+                    <div class="action-content">
+                        <h3>Test Email</h3>
+                        <p>Test email functionality</p>
+                    </div>
+                </a>
+                <a href="{{ url_for('admin_reports') }}" class="action-card">
+                    <div class="action-icon">📊</div>
+                    <div class="action-content">
+                        <h3>View Reports</h3>
+                        <p>Business analytics and reports</p>
+                    </div>
+                </a>
+                <a href="{{ url_for('admin_settings') }}" class="action-card">
+                    <div class="action-icon">⚙️</div>
+                    <div class="action-content">
+                        <h3>Settings</h3>
+                        <p>Configure system settings</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Pending Bookings Section -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>Pending Bookings</h2>
+                <div class="section-actions">
+                    <span class="badge urgent">{{ pending_bookings|length }} Pending</span>
+                    <a href="{{ url_for('admin_bookings') }}" class="btn btn-primary">View All</a>
+                </div>
+            </div>
+            
+            {% if pending_bookings %}
+            <div class="bookings-grid">
+                {% for booking in pending_bookings[:3] %} <!-- Show only first 3 -->
+                <div class="booking-card pending">
+                    <div class="booking-header">
+                        <h3>{{ booking.service_type }}</h3>
+                        <span class="status-badge pending">Pending</span>
+                    </div>
+                    <div class="booking-details">
+                        <div class="detail-item">
+                            <span class="label">Customer:</span>
+                            <span class="value">{{ booking.user.username }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Email:</span>
+                            <span class="value">{{ booking.user.email }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Date:</span>
+                            <span class="value">{{ booking.booking_date.strftime('%Y-%m-%d') }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Time:</span>
+                            <span class="value">{{ booking.booking_time.strftime('%H:%M') }}</span>
+                        </div>
+                    </div>
+                    <div class="booking-actions">
+                        <a href="{{ url_for('approve_booking', booking_id=booking.id) }}" 
+                           class="btn btn-approve" 
+                           onclick="return confirm('Are you sure you want to approve this booking?')">
+                            Approve
+                        </a>
+                        <a href="{{ url_for('cancel_booking', booking_id=booking.id) }}" 
+                           class="btn btn-cancel" 
+                           onclick="return confirm('Are you sure you want to cancel this booking?')">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% if pending_bookings|length > 3 %}
+            <div class="section-footer">
+                <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline">View All {{ pending_bookings|length }} Pending Bookings</a>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📅</div>
+                <h3>No Pending Bookings</h3>
+                <p>All bookings have been processed.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Users Section -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>Recent Users</h2>
+                <div class="section-actions">
+                    <a href="{{ url_for('admin_users') }}" class="btn btn-primary">Manage Users</a>
+                </div>
+            </div>
+            
+            {% if recent_users %}
+            <div class="users-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Joined</th>
+                            <th>Bookings</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in recent_users[:5] %} <!-- Show only first 5 -->
+                        <tr>
+                            <td>
+                                <div class="user-info">
+                                    <div class="user-avatar">{{ user.username[0].upper() }}</div>
+                                    <span>{{ user.username }}</span>
+                                </div>
+                            </td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else 'N/A' }}</td>
+                            <td>{{ user.bookings|length }}</td>
+                            <td>
+                                <span class="status-badge {% if user.is_admin %}admin{% else %}active{% endif %}">
+                                    {% if user.is_admin %}Admin{% else %}User{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <h3>No Users Found</h3>
+                <p>No users have registered yet.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>Recent Activity</h2>
+            </div>
+            <div class="activity-feed">
+                {% if approved_bookings %}
+                    {% for booking in approved_bookings[:3] %}
+                    <div class="activity-item">
+                        <div class="activity-icon approved">✅</div>
+                        <div class="activity-content">
+                            <p><strong>{{ booking.user.username }}</strong> booking approved</p>
+                            <span class="activity-time">{{ booking.booking_date.strftime('%Y-%m-%d') }} at {{ booking.booking_time.strftime('%H:%M') }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                
+                {% if cancelled_bookings %}
+                    {% for booking in cancelled_bookings[:2] %}
+                    <div class="activity-item">
+                        <div class="activity-icon cancelled">❌</div>
+                        <div class="activity-content">
+                            <p><strong>{{ booking.user.username }}</strong> booking cancelled</p>
+                            <span class="activity-time">{{ booking.booking_date.strftime('%Y-%m-%d') }} at {{ booking.booking_time.strftime('%H:%M') }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                
+                {% if not approved_bookings and not cancelled_bookings %}
+                <div class="empty-state">
+                    <div class="empty-icon">📋</div>
+                    <h3>No Recent Activity</h3>
+                    <p>Recent booking activities will appear here.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+</body>
+</html>

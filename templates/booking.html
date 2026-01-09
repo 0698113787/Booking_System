@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Your Appointment - Wax My Next Door</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='booking.css') }}">
+
+</head>
+<body>
+    {% extends "navbar.html" %}
+
+    {% block content %}
+    <div class="booking-container">
+        <div class="booking-header">
+            <h1>Book Your Appointment</h1>
+            <p>Select your preferred service, date, and time</p>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- User Booking Restrictions Notice -->
+        <div class="booking-restriction-notice">
+            <h4>⚠️ Booking Policy</h4>
+            <ul style="margin: 10px 0 0 20px;">
+                <li><strong>One booking per day:</strong> You can only have one active booking per day</li>
+                {% if business_hours.weekend_status == 'closed' %}
+                    <li><strong>Weekdays only:</strong> We operate Monday to Friday ({{ business_hours.opening_time }} - {{ business_hours.closing_time }})</li>
+                {% elif business_hours.weekend_status == 'open' %}
+                    <li><strong>Open all week:</strong> Weekdays: {{ business_hours.opening_time }} - {{ business_hours.closing_time }}, Weekends: {{ business_hours.weekend_opening_time }} - {{ business_hours.weekend_closing_time }}</li>
+                {% elif business_hours.weekend_status == 'saturday_only' %}
+                    <li><strong>Monday-Saturday:</strong> Weekdays: {{ business_hours.opening_time }} - {{ business_hours.closing_time }}, Saturday: {{ business_hours.weekend_opening_time }} - {{ business_hours.weekend_closing_time }}</li>
+                {% endif %}
+                <li><strong>Admin approval required:</strong> All bookings need approval before confirmation</li>
+                <li><strong>Email notifications:</strong> You'll receive updates via email</li>
+            </ul>
+        </div>
+
+        <div class="booking-content">
+            <div class="booking-form-container">
+                <form method="POST" class="booking-form" id="bookingForm">
+                    <div class="form-group">
+                        <label for="service_type">Service Type</label>
+                        <select id="service_type" name="service_type" required>
+                            <option value="">Select a service</option>
+                            <option value="Eyebrow Waxing">Eyebrow Waxing</option>
+                            <option value="Leg Waxing">Leg Waxing</option>
+                            <option value="Arm Waxing">Arm Waxing</option>
+                            <option value="Brazilian Waxing">Brazilian Waxing</option>
+                            <option value="Full Body Waxing">Full Body Waxing</option>
+                            <option value="Bikini Waxing">Bikini Waxing</option>
+                            <option value="Underarm Waxing">Underarm Waxing</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="booking_date">Date</label>
+                        <input type="date" id="booking_date" name="booking_date" required>
+                        <div class="date-info" id="dateInfo"></div>
+                        <div id="userBookingInfo" class="user-daily-limit-info" style="display: none;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="booking_time">Time</label>
+                        <select id="booking_time" name="booking_time" required disabled>
+                            <option value="">Select a date first</option>
+                        </select>
+                        <div class="time-slot-info" id="timeSlotInfo"></div>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <span class="btn-text">Book Appointment</span>
+                        <div class="btn-loader" style="display: none;"></div>
+                    </button>
+                </form>
+            </div>
+
+            <div class="booking-info">
+                <div class="info-card">
+                    <h3>Operating Hours</h3>
+                    <div class="hours-info">
+                        <div class="hours-item">
+                            <span>Monday - Friday</span>
+                            <span>{{ business_hours.opening_time }} - {{ business_hours.closing_time }}</span>
+                        </div>
+                        {% if business_hours.weekend_status == 'open' %}
+                            <div class="hours-item">
+                                <span>Saturday - Sunday</span>
+                                <span>{{ business_hours.weekend_opening_time }} - {{ business_hours.weekend_closing_time }}</span>
+                            </div>
+                        {% elif business_hours.weekend_status == 'saturday_only' %}
+                            <div class="hours-item">
+                                <span>Saturday</span>
+                                <span>{{ business_hours.weekend_opening_time }} - {{ business_hours.weekend_closing_time }}</span>
+                            </div>
+                            <div class="hours-item closed">
+                                <span>Sunday</span>
+                                <span>Closed</span>
+                            </div>
+                        {% else %}
+                            <div class="hours-item closed">
+                                <span>Saturday - Sunday</span>
+                                <span>Closed</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Display Existing User Bookings -->
+                <div class="info-card" id="existingBookingsCard" style="display: none;">
+                    <h3>Your Current Bookings</h3>
+                    <div id="existingBookingsDisplay"></div>
+                </div>
+
+                <div class="info-card">
+                    <h3>Available Time Slots</h3>
+                    <div class="time-slots-display" id="timeSlotsDisplay">
+                        <p>Select a date to view available time slots</p>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <h3>Booking Information</h3>
+                    <ul class="booking-rules">
+                        {% if business_hours.weekend_status == 'closed' %}
+                            <li>Appointments are available Monday to Friday only</li>
+                            <li>Operating hours: {{ business_hours.opening_time }} to {{ business_hours.closing_time }}</li>
+                        {% elif business_hours.weekend_status == 'open' %}
+                            <li>Appointments are available 7 days a week</li>
+                            <li>Weekday hours: {{ business_hours.opening_time }} to {{ business_hours.closing_time }}</li>
+                            <li>Weekend hours: {{ business_hours.weekend_opening_time }} to {{ business_hours.weekend_closing_time }}</li>
+                        {% elif business_hours.weekend_status == 'saturday_only' %}
+                            <li>Appointments are available Monday to Saturday</li>
+                            <li>Weekday hours: {{ business_hours.opening_time }} to {{ business_hours.closing_time }}</li>
+                            <li>Saturday hours: {{ business_hours.weekend_opening_time }} to {{ business_hours.weekend_closing_time }}</li>
+                            <li>Closed on Sundays</li>
+                        {% endif %}
+                        <li>Time slots are 30 minutes apart</li>
+                        <li>All bookings require admin approval</li>
+                        <li>You will receive an email confirmation</li>
+                        <li>Please arrive 10 minutes early</li>
+                        <li><strong>Important:</strong> Only one booking allowed per day</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pass booking data to JavaScript -->
+    <script id="booked-times-data" type="application/json">
+        {% if booked_times %}{{ booked_times|tojson }}{% else %}{}{% endif %}
+    </script>
+    
+    <script id="user-bookings-data" type="application/json">
+        {% if user_bookings %}{{ user_bookings|tojson }}{% else %}{}{% endif %}
+    </script>
+    
+    <script id="business-hours-data" type="application/json">
+        {% if business_hours %}{{ business_hours|tojson }}{% else %}{}{% endif %}
+    </script>
+
+    <script>
+    (function() {
+        'use strict';
+        
+        // Get business hours configuration
+        let businessHours = {};
+        try {
+            const businessHoursScript = document.getElementById('business-hours-data');
+            if (businessHoursScript && businessHoursScript.textContent) {
+                businessHours = JSON.parse(businessHoursScript.textContent);
+            }
+        } catch (e) {
+            console.error('Error parsing business hours:', e);
+            businessHours = {
+                opening_time: '09:00',
+                closing_time: '17:00',
+                weekend_status: 'closed',
+                weekend_opening_time: '10:00',
+                weekend_closing_time: '15:00'
+            };
+        }
+
+        // Generate dynamic time slots based on business hours
+        function generateTimeSlots(date) {
+            const dateObj = new Date(date + 'T12:00:00');
+            const dayOfWeek = dateObj.getDay(); // 0=Sunday, 6=Saturday
+            
+            let startTime, endTime;
+            
+            // Determine operating hours based on day and business settings
+            if (dayOfWeek === 0) { // Sunday
+                if (businessHours.weekend_status === 'closed' || businessHours.weekend_status === 'saturday_only') {
+                    return []; // Closed on Sunday
+                }
+                startTime = businessHours.weekend_opening_time;
+                endTime = businessHours.weekend_closing_time;
+            } else if (dayOfWeek === 6) { // Saturday
+                if (businessHours.weekend_status === 'closed') {
+                    return []; // Closed on Saturday
+                }
+                startTime = businessHours.weekend_opening_time;
+                endTime = businessHours.weekend_closing_time;
+            } else { // Weekdays (Monday-Friday)
+                startTime = businessHours.opening_time;
+                endTime = businessHours.closing_time;
+            }
+            
+            // Generate 30-minute slots
+            const slots = [];
+            const start = new Date(`1970-01-01T${startTime}:00`);
+            const end = new Date(`1970-01-01T${endTime}:00`);
+            
+            let current = new Date(start);
+            while (current < end) {
+                const timeStr = current.toTimeString().substr(0, 5);
+                const hour24 = current.getHours();
+                const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;
+                const ampm = hour24 >= 12 ? 'PM' : 'AM';
+                const minutes = current.getMinutes().toString().padStart(2, '0');
+                const label = `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+                
+                slots.push({ value: timeStr, label: label });
+                current.setMinutes(current.getMinutes() + 30);
+            }
+            
+            return slots;
+        }
+
+        // Get data from JSON script tags
+        let bookedTimes = {};
+        let userBookings = {};
+        
+        try {
+            const bookedDataScript = document.getElementById('booked-times-data');
+            if (bookedDataScript && bookedDataScript.textContent) {
+                bookedTimes = JSON.parse(bookedDataScript.textContent);
+            }
+        } catch (e) {
+            console.error('Error parsing booked times:', e);
+            bookedTimes = {};
+        }
+
+        try {
+            const userDataScript = document.getElementById('user-bookings-data');
+            if (userDataScript && userDataScript.textContent) {
+                userBookings = JSON.parse(userDataScript.textContent);
+            }
+        } catch (e) {
+            console.error('Error parsing user bookings:', e);
+            userBookings = {};
+        }
+
+        // Ensure data objects are valid
+        if (typeof bookedTimes !== 'object' || bookedTimes === null) {
+            bookedTimes = {};
+        }
+        if (typeof userBookings !== 'object' || userBookings === null) {
+            userBookings = {};
+        }
+
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeBookingForm();
+            displayExistingUserBookings();
+        });
+
+        function initializeBookingForm() {
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('booking_date');
+            const timeSelect = document.getElementById('booking_time');
+            
+            if (dateInput) {
+                dateInput.setAttribute('min', today);
+                dateInput.addEventListener('change', handleDateChange);
+            }
+
+            // Add form validation
+            const bookingForm = document.getElementById('bookingForm');
+            if (bookingForm) {
+                bookingForm.addEventListener('submit', handleFormSubmit);
+            }
+
+            // Initial display update
+            updateTimeSlotsDisplay();
+        }
+
+        function displayExistingUserBookings() {
+            const existingBookingsCard = document.getElementById('existingBookingsCard');
+            const existingBookingsDisplay = document.getElementById('existingBookingsDisplay');
+            
+            if (!existingBookingsCard || !existingBookingsDisplay) return;
+
+            // Check if user has any existing bookings
+            const hasBookings = Object.keys(userBookings).length > 0;
+            
+            if (hasBookings) {
+                existingBookingsCard.style.display = 'block';
+                
+                let html = '<div class="existing-bookings-list">';
+                
+                // Get dates with existing bookings
+                const bookedDates = Object.keys(userBookings);
+                bookedDates.forEach(date => {
+                    const dateObj = new Date(date + 'T12:00:00'); // Add time to avoid timezone issues
+                    const formattedDate = dateObj.toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                    
+                    html += `
+                        <div class="existing-booking-display">
+                            <h4>⚠️ Existing Booking</h4>
+                            <p><strong>Date:</strong> ${formattedDate}</p>
+                            <p><small>You cannot book another appointment on this date due to our one-booking-per-day policy.</small></p>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                existingBookingsDisplay.innerHTML = html;
+            } else {
+                existingBookingsCard.style.display = 'none';
+            }
+        }
+
+        function isBusinessOpenOnDate(date) {
+            const dateObj = new Date(date + 'T12:00:00');
+            const dayOfWeek = dateObj.getDay(); // 0=Sunday, 6=Saturday
+            
+            if (dayOfWeek === 0) { // Sunday
+                return businessHours.weekend_status === 'open';
+            } else if (dayOfWeek === 6) { // Saturday
+                return businessHours.weekend_status === 'open' || businessHours.weekend_status === 'saturday_only';
+            }
+            
+            return true; // Open on weekdays
+        }
+
+        function handleDateChange(event) {
+            const selectedDate = event.target.value;
+            const dateInfo = document.getElementById('dateInfo');
+            const userBookingInfo = document.getElementById('userBookingInfo');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (selectedDate && selectedDate.length === 10) {
+                const dateParts = selectedDate.split('-');
+                const year = parseInt(dateParts[0]);
+                const month = parseInt(dateParts[1]) - 1;
+                const day = parseInt(dateParts[2]);
+                const selectedDateObj = new Date(year, month, day);
+                const dayOfWeek = selectedDateObj.getDay();
+                
+                // Check if user already has a booking on this date
+                const userHasBookingOnDate = userBookings.hasOwnProperty(selectedDate);
+                
+                if (userHasBookingOnDate) {
+                    dateInfo.innerHTML = '<span class="error">❌ You already have a booking on this date</span>';
+                    dateInfo.classList.add('show');
+                    dateInfo.className = 'date-info error show';
+                    
+                    userBookingInfo.innerHTML = `
+                        <strong>⚠️ Booking Limit Reached</strong><br>
+                        You can only have one booking per day. You already have an active booking on ${selectedDateObj.toLocaleDateString('en-US', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        })}.<br>
+                        <small>Please choose a different date or cancel your existing booking first.</small>
+                    `;
+                    userBookingInfo.style.display = 'block';
+                    
+                    // Disable form submission
+                    submitBtn.disabled = true;
+                    resetTimeSlots();
+                    return;
+                }
+                
+                // Check business operating status for this date
+                if (!isBusinessOpenOnDate(selectedDate)) {
+                    let closedMessage = '';
+                    if (dayOfWeek === 0) { // Sunday
+                        closedMessage = '⚠️ We are closed on Sundays';
+                    } else if (dayOfWeek === 6) { // Saturday
+                        if (businessHours.weekend_status === 'closed') {
+                            closedMessage = '⚠️ We are closed on weekends';
+                        } else {
+                            closedMessage = '⚠️ We are closed on Saturdays';
+                        }
+                    }
+                    
+                    dateInfo.innerHTML = `<span class="error">${closedMessage}</span>`;
+                    dateInfo.className = 'date-info error show';
+                    userBookingInfo.style.display = 'none';
+                    submitBtn.disabled = true;
+                    resetTimeSlots();
+                } else {
+                    dateInfo.innerHTML = '<span class="success">✓ Available day - No existing bookings</span>';
+                    dateInfo.className = 'date-info success show';
+                    userBookingInfo.style.display = 'none';
+                    submitBtn.disabled = false;
+                    updateTimeSlots(selectedDate);
+                }
+                
+                updateTimeSlotsDisplay(selectedDate);
+            } else {
+                dateInfo.classList.remove('show');
+                userBookingInfo.style.display = 'none';
+                submitBtn.disabled = false;
+                resetTimeSlots();
+            }
+        }
+
+        function updateTimeSlots(selectedDate) {
+            const timeSelect = document.getElementById('booking_time');
+            if (!timeSelect) return;
+            
+            // Clear existing options
+            timeSelect.innerHTML = '<option value="">Select a time</option>';
+            
+            // Check if user already has booking on this date
+            if (userBookings.hasOwnProperty(selectedDate)) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'You already have a booking on this date';
+                option.disabled = true;
+                timeSelect.appendChild(option);
+                timeSelect.disabled = true;
+                updateTimeSlotInfo(0, 0, true);
+                return;
+            }
+            
+            // Check if business is open on this date
+            if (!isBusinessOpenOnDate(selectedDate)) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'We are closed on this date';
+                option.disabled = true;
+                timeSelect.appendChild(option);
+                timeSelect.disabled = true;
+                updateTimeSlotInfo(0, 0);
+                return;
+            }
+            
+            // Enable the select dropdown
+            timeSelect.disabled = false;
+            
+            // Generate time slots based on business hours for this date
+            const timeSlots = generateTimeSlots(selectedDate);
+            
+            if (timeSlots.length === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No available time slots';
+                option.disabled = true;
+                timeSelect.appendChild(option);
+                timeSelect.disabled = true;
+                updateTimeSlotInfo(0, 0);
+                return;
+            }
+            
+            // Get booked times for selected date
+            const bookedForDate = bookedTimes[selectedDate] || [];
+            let availableCount = 0;
+            let bookedCount = 0;
+            
+            // Add available time slots
+            timeSlots.forEach(function(slot) {
+                const option = document.createElement('option');
+                option.value = slot.value;
+                
+                if (bookedForDate.includes(slot.value)) {
+                    option.textContent = slot.label + ' (Already Booked)';
+                    option.disabled = true;
+                    option.classList.add('booked-option');
+                    bookedCount++;
+                } else {
+                    option.textContent = slot.label + ' (Available)';
+                    availableCount++;
+                }
+                
+                timeSelect.appendChild(option);
+            });
+            
+            updateTimeSlotInfo(availableCount, bookedCount);
+        }
+
+        function resetTimeSlots() {
+            const timeSelect = document.getElementById('booking_time');
+            if (timeSelect) {
+                timeSelect.innerHTML = '<option value="">Select a date first</option>';
+                timeSelect.disabled = true;
+            }
+            updateTimeSlotInfo(0, 0);
+            updateTimeSlotsDisplay();
+        }
+
+        function updateTimeSlotInfo(availableCount, bookedCount, userBlocked = false) {
+            const timeSlotInfo = document.getElementById('timeSlotInfo');
+            if (timeSlotInfo) {
+                if (userBlocked) {
+                    timeSlotInfo.innerHTML = '<span class="error">Date blocked - You already have a booking</span>';
+                } else if (availableCount === 0 && bookedCount === 0) {
+                    timeSlotInfo.innerHTML = '';
+                } else {
+                    timeSlotInfo.innerHTML = `<span class="available">${availableCount} available slots</span> • <span class="booked">${bookedCount} already booked</span>`;
+                }
+            }
+        }
+
+        function updateTimeSlotsDisplay(selectedDate) {
+            const display = document.getElementById('timeSlotsDisplay');
+            if (!display) return;
+
+            if (!selectedDate) {
+                display.innerHTML = '<p>Select a date to view available time slots</p>';
+                return;
+            }
+
+            // Check if user has booking on this date
+            if (userBookings.hasOwnProperty(selectedDate)) {
+                display.innerHTML = `
+                    <div class="user-booking-warning">
+                        <strong>❌ Date Unavailable</strong><br>
+                        You already have a booking on this date. Please choose a different date.
+                    </div>
+                `;
+                return;
+            }
+
+            // Check if business is open on this date
+            if (!isBusinessOpenOnDate(selectedDate)) {
+                display.innerHTML = `
+                    <div class="user-booking-warning">
+                        <strong>🚫 Business Closed</strong><br>
+                        We are closed on this date. Please choose another date.
+                    </div>
+                `;
+                return;
+            }
+
+            // Generate time slots for display
+            const timeSlots = generateTimeSlots(selectedDate);
+            
+            if (timeSlots.length === 0) {
+                display.innerHTML = `
+                    <div class="user-booking-warning">
+                        <strong>⏰ No Time Slots</strong><br>
+                        No time slots available for this date.
+                    </div>
+                `;
+                return;
+            }
+
+            const bookedForDate = bookedTimes[selectedDate] || [];
+            let html = '<div class="time-slots-grid">';
+            
+            timeSlots.forEach(slot => {
+                const isBooked = bookedForDate.includes(slot.value);
+                const className = isBooked ? 'time-slot booked' : 'time-slot available';
+                const status = isBooked ? '❌' : '✅';
+                const statusText = isBooked ? 'Booked' : 'Available';
+                html += `<div class="${className}">
+                            <span class="status">${status}</span>
+                            <span class="time">${slot.label}</span>
+                            <span class="slot-status">${statusText}</span>
+                         </div>`;
+            });
+            
+            html += '</div>';
+            display.innerHTML = html;
+        }
+
+        function handleFormSubmit(event) {
+            const submitBtn = event.target.querySelector('.submit-btn');
+            const btnText = submitBtn.querySelector('.btn-text');
+            const btnLoader = submitBtn.querySelector('.btn-loader');
+            
+            const selectedDate = document.getElementById('booking_date').value;
+            const selectedTime = document.getElementById('booking_time').value;
+            const serviceType = document.getElementById('service_type').value;
+            
+            // Basic validation
+            if (!serviceType || !selectedDate || !selectedTime) {
+                event.preventDefault();
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            // User daily booking limit validation
+            if (userBookings.hasOwnProperty(selectedDate)) {
+                event.preventDefault();
+                alert(`You already have a booking on ${selectedDate}. You can only have one booking per day. Please choose a different date.`);
+                return;
+            }
+            
+            // Business hours validation
+            if (!isBusinessOpenOnDate(selectedDate)) {
+                event.preventDefault();
+                alert('We are closed on this date. Please select another date.');
+                return;
+            }
+            
+            // Check if time is booked by others
+            const bookedForDate = bookedTimes[selectedDate] || [];
+            if (bookedForDate.includes(selectedTime)) {
+                event.preventDefault();
+                alert('This time slot is already booked by another customer. Please select another time.');
+                return;
+            }
+            
+            // Final confirmation
+            const confirmMessage = `Please confirm your booking:\n\n` +
+                                 `Service: ${serviceType}\n` +
+                                 `Date: ${selectedDate}\n` +
+                                 `Time: ${selectedTime}\n\n` +
+                                 `Note: This booking requires admin approval. You will receive an email confirmation once approved.`;
+            
+            if (!confirm(confirmMessage)) {
+                event.preventDefault();
+                return;
+            }
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'block';
+            
+            // Allow form submission
+            return true;
+        }
+    })();
+    </script>
+    {% endblock %}
+</body>
+</html>
